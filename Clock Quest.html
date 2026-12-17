@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Clock Quest</title>
+<meta name="claude:search" content="Clock Quest is a kids’ game for learning to tell time. Players read an analog clock or pick the right clock for quarter past, half past and quarter to. It looks bright and playful, with stars, streaks and friendly feedback. Also known as a telling-time practice game.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#fff7e6;--card:#ffffff;--ink:#2b2d42;--muted:#6b6f85;--brand:#ff7a59;--hour:#2b2d42;--min:#ff7a59;--ok:#2bb673;--okbg:#dff7ea;--bad:#e5484d;--badbg:#fde6e7;--line:#ffd9a8;--face:#fffdf5;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1c1b2e;--card:#2a2942;--ink:#f4f1ff;--muted:#b4b1d0;--brand:#ff8e6e;--hour:#f4f1ff;--min:#ff8e6e;--ok:#4fd69a;--okbg:#17382b;--bad:#ff7b80;--badbg:#401d20;--line:#4a4870;--face:#34324f;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#1c1b2e;--card:#2a2942;--ink:#f4f1ff;--muted:#b4b1d0;--brand:#ff8e6e;--hour:#f4f1ff;--min:#ff8e6e;--ok:#4fd69a;--okbg:#17382b;--bad:#ff7b80;--badbg:#401d20;--line:#4a4870;--face:#34324f;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Trebuchet MS","Comic Sans MS",system-ui,sans-serif;min-height:100vh;display:flex;justify-content:center}
+#app{width:100%;max-width:460px;padding:16px}
+.card{background:var(--card);border:3px solid var(--line);border-radius:24px;padding:18px;box-shadow:0 6px 0 var(--line);text-align:center}
+h1{margin:4px 0;font-size:2.1rem;color:var(--brand)}
+p{margin:6px 0;line-height:1.45}
+.muted{color:var(--muted)}
+.btn{font:inherit;font-weight:700;font-size:1.05rem;border:3px solid var(--line);background:var(--card);color:var(--ink);border-radius:18px;padding:14px 10px;cursor:pointer;box-shadow:0 4px 0 var(--line);transition:transform .08s}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 var(--line)}
+.btn.go{background:var(--brand);border-color:var(--brand);color:#fff;box-shadow:0 4px 0 rgba(0,0,0,.18);width:100%;margin-top:12px;font-size:1.2rem}
+.learn{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0}
+.learn div{background:var(--bg);border-radius:16px;padding:8px 4px;font-size:.85rem;font-weight:700}
+.learn small{display:block;color:var(--muted);font-weight:400;margin-top:2px}
+.hud{display:flex;justify-content:space-between;align-items:center;font-weight:700;margin-bottom:10px}
+.bar{height:12px;background:var(--line);border-radius:8px;overflow:hidden;margin-bottom:12px}
+.bar i{display:block;height:100%;background:var(--brand);border-radius:8px;transition:width .3s}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.opts.clocks{grid-template-columns:1fr 1fr 1fr;gap:8px}
+.opts.clocks .btn{padding:6px}
+.btn.right{background:var(--okbg);border-color:var(--ok)}
+.btn.wrong{background:var(--badbg);border-color:var(--bad)}
+.q{font-size:1.25rem;font-weight:700;margin:4px 0}
+.big{font-size:2rem;font-weight:800;color:var(--brand);margin:6px 0}
+.fb{margin-top:12px;padding:12px;border-radius:16px;text-align:left}
+.fb.ok{background:var(--okbg)}.fb.no{background:var(--badbg)}
+.pop{animation:pop .4s}
+@keyframes pop{0%{transform:scale(.8)}60%{transform:scale(1.08)}100%{transform:scale(1)}}
+.stars{font-size:2.6rem;letter-spacing:6px}
+svg{max-width:100%;height:auto}
+@media (prefers-reduced-motion:reduce){.pop{animation:none}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+const KINDS=['past','half','to'],MINS={past:15,half:30,to:45},TOTAL=10;
+const rnd=n=>Math.floor(Math.random()*n);
+const mk=()=>({kind:KINDS[rnd(3)],h:1+rnd(12)});
+const phrase=q=>q.kind==='past'?'Quarter past '+q.h:q.kind==='half'?'Half past '+q.h:'Quarter to '+(q.h%12+1);
+const digital=q=>q.h+':'+MINS[q.kind];
+const same=(a,b)=>phrase(a)===phrase(b);
+function clock(q,size){
+  const m=MINS[q.kind],ha=(q.h%12)*30+m*.5,ma=m*6;
+  let nums='';
+  for(let i=1;i<=12;i++){const a=i*Math.PI/6;nums+=`<text x="${100+76*Math.sin(a)}" y="${100-76*Math.cos(a)+6}" text-anchor="middle" font-size="17" font-weight="700" fill="var(--ink)">${i}</text>`}
+  let ticks='';
+  for(let i=0;i<60;i++){const r=i%5?93:90;ticks+=`<line x1="100" y1="${100-97}" x2="100" y2="${100-r}" stroke="var(--muted)" stroke-width="${i%5?1:2}" transform="rotate(${i*6} 100 100)"/>`}
+  return `<svg width="${size}" height="${size}" viewBox="0 0 200 200" role="img" aria-label="Analog clock"><circle cx="100" cy="100" r="98" fill="var(--face)" stroke="var(--brand)" stroke-width="5"/>${ticks}${nums}<line x1="100" y1="100" x2="100" y2="56" stroke="var(--hour)" stroke-width="8" stroke-linecap="round" transform="rotate(${ha} 100 100)"/><line x1="100" y1="100" x2="100" y2="28" stroke="var(--min)" stroke-width="5" stroke-linecap="round" transform="rotate(${ma} 100 100)"/><circle cx="100" cy="100" r="7" fill="var(--brand)"/></svg>`;
+}
+function distract(q,n){const out=[];while(out.length<n){const d=Math.random()<.5?{kind:KINDS[rnd(3)],h:q.h}:{kind:q.kind,h:1+rnd(12)};if(!same(d,q)&&!out.some(o=>same(o,d)))out.push(d)}return out}
+function shuffle(a){return a.sort(()=>Math.random()-.5)}
+function explain(q){
+  if(q.kind==='past')return `Quarter past ${q.h}: the long hand points to <b>3</b>. That’s 15 minutes after ${q.h}, so ${q.h}:15.`;
+  if(q.kind==='half')return `Half past ${q.h}: the long hand points to <b>6</b>. That’s 30 minutes after ${q.h}, so ${q.h}:30.`;
+  return `Quarter to ${q.h%12+1}: the long hand points to <b>9</b>. It’s 15 minutes until ${q.h%12+1}, so ${q.h}:45.`;
+}
+const S={r:0,score:0,streak:0,best:0,right:0};
+const app=document.getElementById('app');
+const PRAISE=['Awesome!','Great job!','You got it!','Super!','Nice work!','Brilliant!'];
+const TRY=['Almost!','Good try!','Not quite!','Keep going!'];
+
+function home(){
+  const L=[['past',3],['half',3],['to',3]].map(([k,h])=>{const q={kind:k,h};return `<div>${clock(q,90)}${k==='past'?'Quarter past':k==='half'?'Half past':'Quarter to'}<small>long hand on ${k==='past'?'3':k==='half'?'6':'9'}</small></div>`}).join('');
+  app.innerHTML=`<div class="card"><div style="font-size:3rem">⏰</div><h1>Clock Quest</h1><p>Let’s learn to tell the time!</p><div class="learn">${L}</div><p class="muted">Short hand = the hour.<br>Long hand = the minutes.</p><button class="btn go" id="start">Start! 🚀</button></div>`;
+  document.getElementById('start').onclick=()=>{Object.assign(S,{r:0,score:0,streak:0,right:0});round()};
+}
+function round(){
+  if(S.r>=TOTAL)return end();
+  const q=mk(),mode=rnd(2);
+  const hud=`<div class="hud"><span>Question ${S.r+1}/${TOTAL}</span><span>🔥 ${S.streak}</span><span>⭐ ${S.score}</span></div><div class="bar"><i style="width:${S.r/TOTAL*100}%"></i></div>`;
+  let body,opts;
+  if(mode===0){
+    opts=shuffle([q,...distract(q,3)]);
+    body=`<div class="q">What time is it?</div><div class="pop">${clock(q,230)}</div><div class="opts">${opts.map((o,i)=>`<button class="btn" data-i="${i}">${phrase(o)}</button>`).join('')}</div>`;
+  }else{
+    opts=shuffle([q,...distract(q,2)]);
+    body=`<div class="q">Which clock shows…</div><div class="big pop">${phrase(q)}</div><div class="opts clocks">${opts.map((o,i)=>`<button class="btn" data-i="${i}">${clock(o,100)}</button>`).join('')}</div>`;
+  }
+  app.innerHTML=`<div class="card">${hud}${body}<div id="fb"></div></div>`;
+  app.querySelectorAll('.opts .btn').forEach(b=>b.onclick=()=>answer(b,opts,q));
+}
+function answer(btn,opts,q){
+  const ok=same(opts[+btn.dataset.i],q);
+  app.querySelectorAll('.opts .btn').forEach(b=>{b.disabled=true;if(same(opts[+b.dataset.i],q))b.classList.add('right')});
+  if(ok){S.score+=10+Math.min(S.streak,5)*2;S.streak++;S.right++;S.best=Math.max(S.best,S.streak)}else{btn.classList.add('wrong');S.streak=0}
+  S.r++;
+  const fb=document.getElementById('fb');
+  fb.innerHTML=`<div class="fb ${ok?'ok':'no'} pop"><b>${ok?'🎉 '+PRAISE[rnd(6)]:'💪 '+TRY[rnd(4)]}</b><p>${explain(q)}</p></div><button class="btn go" id="next">${S.r>=TOTAL?'See my stars ⭐':'Next →'}</button>`;
+  document.getElementById('next').onclick=round;
+}
+function end(){
+  const n=S.right,st=n>=9?3:n>=6?2:1;
+  app.innerHTML=`<div class="card"><div class="stars pop">${'⭐'.repeat(st)}${'☆'.repeat(3-st)}</div><h1>${n>=9?'Clock Master!':n>=6?'Time Explorer!':'Keep practicing!'}</h1><p>You got <b>${n}</b> of ${TOTAL} right.</p><p class="muted">Score: ${S.score} · Best streak: ${S.best} 🔥</p><button class="btn go" id="again">Play again 🔁</button></div>`;
+  document.getElementById('again').onclick=home;
+}
+home();
+</script>
+</body>
+</html>
